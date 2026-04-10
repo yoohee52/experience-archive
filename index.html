@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="경험 아카이브">
+<meta name="theme-color" content="#f2f2f7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>경험 아카이브</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root {
+  --bg: #f2f2f7; --card: #ffffff; --label: #1c1c1e;
+  --label2: rgba(60,60,67,0.6); --label3: rgba(60,60,67,0.3);
+  --separator: rgba(60,60,67,0.12); --fill: rgba(120,120,128,0.12);
+  --blue: #007aff; --red: #ff3b30; --green: #34c759;
+  --orange: #ff9500; --purple: #af52de;
+  --font: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+html, body { height: 100%; font-family: var(--font); background: var(--bg); color: var(--label); -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+.app { max-width: 430px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
+.nav-bar { background: rgba(242,242,247,0.88); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); padding: 56px 20px 12px; position: sticky; top: 0; z-index: 100; border-bottom: 0.5px solid var(--separator); }
+.nav-title { font-size: 32px; font-weight: 700; letter-spacing: -0.6px; color: var(--label); line-height: 1.1; }
+.nav-subtitle { font-size: 13px; color: var(--label2); margin-top: 3px; }
+.scroll-content { flex: 1; overflow-y: auto; padding: 16px 16px 110px; -webkit-overflow-scrolling: touch; }
+.section { display: none; }
+.section.active { display: block; animation: fadeIn 0.22s ease both; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.stat-tile { background: var(--card); border-radius: 16px; padding: 16px; cursor: pointer; transition: transform 0.12s; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+.stat-tile:active { transform: scale(0.96); }
+.stat-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 19px; margin-bottom: 10px; }
+.stat-num { font-size: 30px; font-weight: 700; letter-spacing: -1px; line-height: 1; margin-bottom: 3px; }
+.stat-label { font-size: 12px; color: var(--label2); }
+.tips-card { background: var(--card); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.07); margin-bottom: 8px; }
+.tips-header { padding: 14px 16px 10px; font-size: 13px; font-weight: 600; color: var(--label2); text-transform: uppercase; letter-spacing: 0.3px; }
+.tip-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 16px; border-top: 0.5px solid var(--separator); font-size: 14px; color: var(--label); line-height: 1.5; }
+.add-btn { background: var(--blue); color: #fff; border: none; border-radius: 14px; padding: 15px; font-size: 15px; font-weight: 600; font-family: var(--font); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; margin-bottom: 16px; transition: opacity 0.12s, transform 0.12s; box-shadow: 0 2px 10px rgba(0,122,255,0.28); }
+.add-btn:active { opacity: 0.82; transform: scale(0.985); }
+.sec-label { font-size: 13px; font-weight: 600; color: var(--label2); text-transform: uppercase; letter-spacing: 0.3px; padding: 0 4px 8px; display: flex; align-items: center; justify-content: space-between; }
+.sec-count { background: var(--fill); color: var(--label2); font-size: 12px; font-weight: 500; padding: 2px 9px; border-radius: 20px; text-transform: none; letter-spacing: 0; }
+.swipe-list { background: var(--card); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+.swipe-row-wrapper { position: relative; overflow: hidden; }
+.swipe-row-wrapper + .swipe-row-wrapper .swipe-row-inner { border-top: 0.5px solid var(--separator); }
+.delete-bg { position: absolute; right: 0; top: 0; bottom: 0; background: var(--red); min-width: 85px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px; color: #fff; cursor: pointer; user-select: none; font-size: 12px; font-weight: 600; padding: 0 16px; }
+.swipe-row-inner { position: relative; background: var(--card); touch-action: pan-y; will-change: transform; transition: transform 0.3s cubic-bezier(0.25,0.46,0.45,0.94); cursor: pointer; }
+.swipe-row-inner.open { transform: translateX(-85px); }
+.row-content { display: flex; align-items: center; padding: 13px 16px; gap: 13px; min-height: 62px; }
+.row-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.row-text { flex: 1; min-width: 0; }
+.row-title { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.row-title.empty { color: var(--label3); font-style: italic; font-weight: 400; }
+.row-sub { font-size: 12px; color: var(--label2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-chevron { color: var(--label3); flex-shrink: 0; }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.42); z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.28s; }
+.overlay.on { opacity: 1; pointer-events: all; }
+.sheet { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%) translateY(100%); width: 100%; max-width: 430px; background: var(--bg); border-radius: 20px 20px 0 0; z-index: 201; transition: transform 0.38s cubic-bezier(0.32,0.72,0,1); max-height: 94vh; display: flex; flex-direction: column; }
+.sheet.on { transform: translateX(-50%) translateY(0); }
+.sheet-handle-wrap { padding: 10px 0 2px; display: flex; justify-content: center; flex-shrink: 0; }
+.sheet-handle { width: 36px; height: 5px; background: var(--label3); border-radius: 3px; }
+.sheet-top { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px 14px; flex-shrink: 0; }
+.sheet-title { font-size: 17px; font-weight: 600; }
+.sheet-close { width: 30px; height: 30px; background: var(--fill); border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--label2); font-size: 13px; font-family: var(--font); transition: background 0.12s; }
+.sheet-body { overflow-y: auto; padding: 0 16px 48px; flex: 1; -webkit-overflow-scrolling: touch; }
+.form-block { margin-bottom: 20px; }
+.form-block-label { font-size: 13px; color: var(--label2); font-weight: 500; padding: 0 4px 7px; }
+.form-card { background: var(--card); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+.form-row { display: flex; align-items: flex-start; padding: 12px 16px; gap: 10px; }
+.form-row + .form-row { border-top: 0.5px solid var(--separator); }
+.form-lbl { font-size: 15px; color: var(--label); width: 52px; flex-shrink: 0; padding-top: 1px; }
+.form-input { flex: 1; border: none; outline: none; font-size: 15px; font-family: var(--font); color: var(--label); background: transparent; -webkit-appearance: none; }
+.form-input::placeholder { color: var(--label3); }
+.form-textarea { flex: 1; border: none; outline: none; font-size: 15px; font-family: var(--font); color: var(--label); background: transparent; resize: none; min-height: 110px; line-height: 1.6; -webkit-appearance: none; }
+.form-textarea::placeholder { color: var(--label3); }
+.del-card { background: var(--card); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 20px; }
+.del-row { display: flex; align-items: center; justify-content: center; padding: 14px 16px; cursor: pointer; color: var(--red); font-size: 15px; font-weight: 500; font-family: var(--font); transition: background 0.12s; border: none; background: transparent; width: 100%; }
+.del-row:active { background: rgba(255,59,48,0.06); }
+.empty { text-align: center; padding: 52px 20px; color: var(--label2); }
+.empty-icon { font-size: 46px; margin-bottom: 12px; opacity: 0.45; }
+.empty-t { font-size: 17px; font-weight: 600; color: var(--label); margin-bottom: 6px; }
+.empty-d { font-size: 14px; line-height: 1.65; }
+.tab-bar { background: rgba(242,242,247,0.92); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-top: 0.5px solid var(--separator); padding: 8px 0 24px; display: flex; position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; z-index: 100; }
+.tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 3px 0; touch-action: manipulation; }
+.tab-icon { font-size: 22px; line-height: 1; }
+.tab-lbl { font-size: 10px; font-weight: 500; color: var(--label3); letter-spacing: -0.1px; transition: color 0.15s; }
+.tab-item.active .tab-lbl { color: var(--blue); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="nav-bar">
+    <div class="nav-title" id="nav-title">대시보드</div>
+    <div class="nav-subtitle" id="nav-sub">나의 경험 아카이브</div>
+  </div>
+  <div class="scroll-content">
+    <div class="section active" id="tab-overview">
+      <div class="stats-grid">
+        <div class="stat-tile" onclick="switchTab('subject')"><div class="stat-icon" style="background:#fff3e0;">📖</div><div class="stat-num" style="color:var(--orange);" id="ov-subject">0</div><div class="stat-label">수업</div></div>
+        <div class="stat-tile" onclick="switchTab('extra')"><div class="stat-icon" style="background:#e8f4fd;">🏫</div><div class="stat-num" style="color:var(--blue);" id="ov-extra">0</div><div class="stat-label">비교과</div></div>
+        <div class="stat-tile" onclick="switchTab('activity')"><div class="stat-icon" style="background:#f5eefb;">🏃</div><div class="stat-num" style="color:var(--purple);" id="ov-activity">0</div><div class="stat-label">대외활동</div></div>
+        <div class="stat-tile" onclick="switchTab('job')"><div class="stat-icon" style="background:#eafaf1;">💼</div><div class="stat-num" style="color:var(--green);" id="ov-job">0</div><div class="stat-label">알바·인턴</div></div>
+      </div>
+      <div class="tips-card">
+        <div class="tips-header">자소서 작성 팁</div>
+        <div class="tip-row"><span>📅</span><span>기간은 반드시 월 단위로 기록. 면접에서 정확한 날짜를 물어봄.</span></div>
+        <div class="tip-row"><span>🎯</span><span>역할과 기여는 분리 서술. "팀원"보다 "데이터 분석 담당"이 설득력 있음.</span></div>
+        <div class="tip-row"><span>💡</span><span>배운 점은 추상적 키워드보다 구체적 상황으로. (재고 오류 → 체크리스트 도입)</span></div>
+        <div class="tip-row"><span>⭐</span><span>사소한 알바도 고객 응대, 업무 효율화 맥락으로 재구성 가능.</span></div>
+        <div class="tip-row"><span>⏰</span><span>학기 종료 후 2주 이내 업데이트. 기억이 흐려지기 전에.</span></div>
+      </div>
+      <div style="text-align:center;padding:20px 0 4px;font-size:12px;color:var(--label3);line-height:1.8;">
+        <div style="margin-bottom:2px;">Made by <strong style="color:var(--label2);">@Yoohee_52</strong></div>
+        <div>2026. 04. 10</div>
+      </div>
+    </div>
+    <div class="section" id="tab-subject">
+      <button class="add-btn" onclick="openSheet('subject',null)"><svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>새 항목 추가</button>
+      <div class="sec-label">수업 · Coursework <span class="sec-count" id="rc-subject">0개</span></div>
+      <div id="entries-subject"></div>
+    </div>
+    <div class="section" id="tab-extra">
+      <button class="add-btn" onclick="openSheet('extra',null)"><svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>새 항목 추가</button>
+      <div class="sec-label">비교과 · Programs <span class="sec-count" id="rc-extra">0개</span></div>
+      <div id="entries-extra"></div>
+    </div>
+    <div class="section" id="tab-activity">
+      <button class="add-btn" onclick="openSheet('activity',null)"><svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>새 항목 추가</button>
+      <div class="sec-label">대외활동 · Activities <span class="sec-count" id="rc-activity">0개</span></div>
+      <div id="entries-activity"></div>
+    </div>
+    <div class="section" id="tab-job">
+      <button class="add-btn" onclick="openSheet('job',null)"><svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>새 항목 추가</button>
+      <div class="sec-label">알바 · 인턴 · Work <span class="sec-count" id="rc-job">0개</span></div>
+      <div id="entries-job"></div>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab-item active" id="ti-overview" onclick="switchTab('overview')"><div class="tab-icon">📊</div><div class="tab-lbl">현황</div></div>
+    <div class="tab-item" id="ti-subject" onclick="switchTab('subject')"><div class="tab-icon">📖</div><div class="tab-lbl">수업</div></div>
+    <div class="tab-item" id="ti-extra" onclick="switchTab('extra')"><div class="tab-icon">🏫</div><div class="tab-lbl">비교과</div></div>
+    <div class="tab-item" id="ti-activity" onclick="switchTab('activity')"><div class="tab-icon">🏃</div><div class="tab-lbl">대외활동</div></div>
+    <div class="tab-item" id="ti-job" onclick="switchTab('job')"><div class="tab-icon">💼</div><div class="tab-lbl">알바·인턴</div></div>
+  </div>
+</div>
+<div class="overlay" id="overlay" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle-wrap"><div class="sheet-handle"></div></div>
+  <div class="sheet-top">
+    <div class="sheet-title" id="sheet-title">새 항목</div>
+    <button class="sheet-close" onclick="closeSheet()">✕</button>
+  </div>
+  <div class="sheet-body" id="sheet-body"></div>
+</div>
+<script>
+const META = {
+  subject:  { dot:'#ff9500', title:'수업 · Coursework',     sub:'수업' },
+  extra:    { dot:'#007aff', title:'비교과 · Programs',     sub:'비교과' },
+  activity: { dot:'#af52de', title:'대외활동 · Activities', sub:'대외활동' },
+  job:      { dot:'#34c759', title:'알바 · 인턴 · Work',   sub:'알바·인턴' },
+};
+let data = JSON.parse(localStorage.getItem('exp-ios-v2') || '{"subject":[],"extra":[],"activity":[],"job":[]}');
+let activeTab = 'overview', sheetType = null, sheetId = null, currentOpenRow = null;
+function save() { localStorage.setItem('exp-ios-v2', JSON.stringify(data)); updateCounts(); }
+function updateCounts() {
+  ['subject','extra','activity','job'].forEach(t => {
+    const n = data[t].length;
+    const ov = document.getElementById('ov-'+t);
+    const rc = document.getElementById('rc-'+t);
+    if (ov) ov.textContent = n;
+    if (rc) rc.textContent = n+'개';
+  });
+}
+function switchTab(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.getElementById('ti-'+name).classList.add('active');
+  activeTab = name;
+  closeAnyOpenRow();
+  if (name === 'overview') {
+    document.getElementById('nav-title').textContent = '대시보드';
+    document.getElementById('nav-sub').textContent = '나의 경험 아카이브';
+  } else {
+    document.getElementById('nav-title').textContent = META[name].title;
+    document.getElementById('nav-sub').textContent = data[name].length + '개의 기록';
+  }
+}
+function closeAnyOpenRow() { if (currentOpenRow) { currentOpenRow.classList.remove('open'); currentOpenRow = null; } }
+function openSheet(type, id) {
+  closeAnyOpenRow();
+  sheetType = type;
+  const isNew = id === null;
+  let item;
+  if (isNew) {
+    const newId = Date.now();
+    item = { id: newId, title:'', period:'', role:'', keywords:'', learned:'' };
+    data[type].unshift(item);
+    sheetId = newId;
+    save();
+    renderEntries(type);
+  } else {
+    sheetId = id;
+    item = data[type].find(e => e.id === id);
+  }
+  document.getElementById('sheet-title').textContent = item.title || (isNew ? '새 항목' : '제목 없음');
+  document.getElementById('sheet-body').innerHTML = `
+    <div class="form-block">
+      <div class="form-block-label">기본 정보</div>
+      <div class="form-card">
+        <div class="form-row"><div class="form-lbl">이름</div><input class="form-input" id="f-title" type="text" placeholder="수업명, 프로그램명 등" value="${esc(item.title)}" oninput="upd('title',this.value)"></div>
+        <div class="form-row"><div class="form-lbl">기간</div><input class="form-input" id="f-period" type="text" placeholder="2024.03 – 2024.06" value="${esc(item.period)}" oninput="upd('period',this.value)"></div>
+        <div class="form-row"><div class="form-lbl">역할</div><input class="form-input" id="f-role" type="text" placeholder="팀장, 기획 담당 등" value="${esc(item.role)}" oninput="upd('role',this.value)"></div>
+        <div class="form-row"><div class="form-lbl">키워드</div><input class="form-input" id="f-keywords" type="text" placeholder="리더십, 데이터 분석 등" value="${esc(item.keywords)}" oninput="upd('keywords',this.value)"></div>
+      </div>
+    </div>
+    <div class="form-block">
+      <div class="form-block-label">활동 내용 & 배운 점</div>
+      <div class="form-card">
+        <div class="form-row"><textarea class="form-textarea" placeholder="구체적 상황 → 내 행동 → 결과/배운 점 순서로 기록하면 자소서 쓰기 쉬워요." oninput="upd('learned',this.value)">${esc(item.learned)}</textarea></div>
+      </div>
+    </div>
+    <div class="del-card"><button class="del-row" id="del-sheet-btn" type="button">이 항목 삭제</button></div>`;
+  document.getElementById('overlay').classList.add('on');
+  document.getElementById('sheet').classList.add('on');
+  setTimeout(() => {
+    const delBtn = document.getElementById('del-sheet-btn');
+    if (delBtn) {
+      delBtn.addEventListener('click', delFromSheet);
+      delBtn.addEventListener('touchend', function(e) { e.preventDefault(); delFromSheet(); });
+    }
+  }, 50);
+  if (isNew) setTimeout(() => document.getElementById('f-title')?.focus(), 400);
+}
+function closeSheet() {
+  document.getElementById('overlay').classList.remove('on');
+  document.getElementById('sheet').classList.remove('on');
+  if (sheetType) {
+    renderEntries(sheetType);
+    if (activeTab === sheetType) document.getElementById('nav-sub').textContent = data[sheetType].length + '개의 기록';
+  }
+  sheetType = null; sheetId = null;
+}
+function upd(field, value) {
+  if (!sheetType || !sheetId) return;
+  const item = data[sheetType].find(e => e.id === sheetId);
+  if (!item) return;
+  item[field] = value; save();
+  if (field === 'title') document.getElementById('sheet-title').textContent = value || '제목 없음';
+}
+function delFromSheet() {
+  if (!sheetType || !sheetId) return;
+  data[sheetType] = data[sheetType].filter(e => e.id !== sheetId);
+  save(); closeSheet();
+}
+function renderEntries(type) {
+  const container = document.getElementById('entries-'+type);
+  const items = data[type];
+  if (items.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">🗂</div><div class="empty-t">아직 기록이 없어요</div><div class="empty-d">위 버튼을 눌러 첫 번째 항목을<br>추가해보세요.</div></div>';
+    return;
+  }
+  container.innerHTML = '';
+  const m = META[type];
+  const list = document.createElement('div');
+  list.className = 'swipe-list';
+  items.forEach(item => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'swipe-row-wrapper';
+    const bg = document.createElement('div');
+    bg.className = 'delete-bg';
+    bg.innerHTML = '<svg width="18" height="18" fill="none" stroke="white" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg><span>삭제</span>';
+    bg.addEventListener('click', function(e) {
+      e.stopPropagation();
+      data[type] = data[type].filter(en => en.id !== item.id);
+      save(); renderEntries(type);
+      if (activeTab === type) document.getElementById('nav-sub').textContent = data[type].length + '개의 기록';
+    });
+    const inner = document.createElement('div');
+    inner.className = 'swipe-row-inner';
+    inner.innerHTML = '<div class="row-content"><div class="row-dot" style="background:'+m.dot+';"></div><div class="row-text"><div class="row-title'+((!item.title)?' empty':'')+'">'+( esc(item.title)||'제목 없음')+'</div><div class="row-sub">'+([item.period,item.role].filter(Boolean).join(' · ')||'기간, 역할 미입력')+'</div></div><div class="row-chevron"><svg width="7" height="12" viewBox="0 0 7 12" fill="none"><path d="M1 1l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>';
+    wrapper.appendChild(bg); wrapper.appendChild(inner); list.appendChild(wrapper);
+    let startX=0, startY=0, tracking=false, axis=null;
+    const OPEN_DIST=85, TRIGGER=38;
+    function getX(e){return e.touches?e.touches[0].clientX:e.clientX;}
+    function getY(e){return e.touches?e.touches[0].clientY:e.clientY;}
+    inner.addEventListener('touchstart',e=>{startX=getX(e);startY=getY(e);tracking=true;axis=null;inner.style.transition='none';},{passive:true});
+    inner.addEventListener('touchmove',e=>{
+      if(!tracking)return;
+      const dx=getX(e)-startX,dy=getY(e)-startY;
+      if(axis===null&&(Math.abs(dx)>4||Math.abs(dy)>4))axis=Math.abs(dx)>=Math.abs(dy)?'x':'y';
+      if(axis!=='x')return;
+      e.preventDefault();
+      const isOpen=inner.classList.contains('open');
+      let offset=(isOpen?-OPEN_DIST:0)+dx;
+      offset=Math.min(0,Math.max(-(OPEN_DIST+12),offset));
+      inner.style.transform='translateX('+offset+'px)';
+    },{passive:false});
+    inner.addEventListener('touchend',e=>{
+      if(!tracking)return;
+      tracking=false; inner.style.transition='';
+      const dx=getX(e.changedTouches[0])-startX;
+      const isOpen=inner.classList.contains('open');
+      if(axis==='x'){
+        if(!isOpen&&dx<-TRIGGER){closeAnyOpenRow();inner.classList.add('open');currentOpenRow=inner;}
+        else if(isOpen&&dx>TRIGGER){inner.classList.remove('open');currentOpenRow=null;}
+        else{inner.style.transform=isOpen?'translateX(-'+OPEN_DIST+'px)':'';setTimeout(()=>{inner.style.transform='';},10);}
+      } else {
+        const moved=Math.abs(dx)<6&&Math.abs(getY(e.changedTouches[0])-startY)<6;
+        if(moved){
+          if(isOpen){inner.classList.remove('open');currentOpenRow=null;}
+          else if(currentOpenRow&&currentOpenRow!==inner){closeAnyOpenRow();}
+          else{openSheet(type,item.id);}
+        }
+      }
+    },{passive:true});
+    inner.addEventListener('click',e=>{
+      if(inner.classList.contains('open')){inner.classList.remove('open');currentOpenRow=null;return;}
+      if(currentOpenRow&&currentOpenRow!==inner){closeAnyOpenRow();return;}
+      openSheet(type,item.id);
+    });
+  });
+  container.appendChild(list); updateCounts();
+}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+['subject','extra','activity','job'].forEach(renderEntries);
+updateCounts();
+</script>
+</body>
+</html>
